@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title data-en="Operating Systems — Interactive Quiz (60 Qs)" data-si="මෙහෙයුම් පද්ධති — අන්තර්ක්‍රියාකාරී ප්‍රශ්නාවලිය (ප්‍රශ්න 60)"></title>
+  <style>
+    /* CSS for bitmap background (repeating dot pattern) */
+    :root{
+      --bg:#f6fbff;
+      --card:#ffffff;
+      --accent:#2b7be4;
+      --accent-2:#1f6fb8;
+      --ok:#2ea44f;
+      --bad:#d73a49;
+      --muted:#6b7280;
+      --shadow: 0 6px 18px rgba(36,59,84,0.08);
+      --radius:12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{
+      margin:0;
+      /* Bitmap-style background (subtle blue-on-white dot pattern) */
+      background-color: var(--bg);
+      background-image: repeating-linear-gradient(0deg, rgba(43, 123, 228, 0.05) 0, rgba(43, 123, 228, 0.05) 1px, transparent 1px, transparent 5px), repeating-linear-gradient(90deg, rgba(43, 123, 228, 0.05) 0, rgba(43, 123, 228, 0.05) 1px, transparent 1px, transparent 5px);
+      color:#0b1220;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:28px;
+    }
+    .container{max-width:800px;margin:0 auto;}
+    header{
+      display:flex;align-items:center;gap:18px;margin-bottom:18px;
+    }
+    header h1{font-size:20px;margin:0;}
+    header p{margin:0;color:var(--muted);font-size:14px;}
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+      margin-bottom:16px;
+      border:1px solid rgba(45,66,120,0.04);
+    }
+    .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    input[type="text"]{
+      padding:10px 12px;border-radius:8px;border:1px solid #dfe9fb;min-width:260px;
+      box-shadow:none;font-size:14px;
+    }
+    button{
+      background:var(--accent);color:#fff;padding:10px 14px;border-radius:8px;border:0;cursor:pointer;
+      font-weight:600;font-size:14px;
+      transition: background-color 0.2s;
+    }
+    button.secondary{background:#fff;color:var(--accent);border:1px solid rgba(43,123,228,0.12)}
+    button.print{background:linear-gradient(90deg,var(--accent-2),var(--accent));}
+    
+    /* Monitor Structure */
+    #monitorWrapper {
+        position: relative;
+        padding: 20px;
+        background: #1f2937; /* Monitor casing color */
+        border-radius: 18px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        margin: 20px auto 40px auto;
+        border: 4px solid #4b5563;
+    }
+    #currentQuestionCard {
+        /* Overriding .card styles for the screen look */
+        background: #000; /* Screen background */
+        color: #e5e7eb; /* Light text on dark screen */
+        border: none;
+        border-radius: 6px;
+        box-shadow: inset 0 0 10px rgba(0,255,0,0.4);
+        padding: 25px; 
+        margin-bottom: 0; /* Remove internal margin */
+        min-height: 250px;
+        border: 2px solid #374151;
+    }
+    #currentQuestionContainer {
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        text-align: center;
+        font-size: 1.2em;
+        transition: opacity 0.3s;
+    }
+    #currentQuestionContainer .q-label{
+        font-weight: 700; 
+        color: #fff; /* Bright color for question text */
+        font-family: 'Courier New', Courier, monospace; /* Retro font look */
+        font-size: 1.3em;
+    }
+    select.option{
+      padding:12px 16px;border-radius:8px;border:2px solid #e6eefc;background:#fff;font-size:16px;
+      min-width:280px;
+      color: #0b1220; /* Ensure text is readable on white select */
+    }
+    #currentQuestionCard > div:last-child {
+        border-top: 1px solid #374151;
+        padding-top: 15px;
+        margin-top: 10px;
+    }
+    .monitor-stand {
+        position: absolute;
+        bottom: -30px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 120px;
+        height: 30px;
+        background: #1f2937;
+        clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+    }
+
+    /* Rest of existing styles */
+    .result{display:none;margin-top:12px;padding:18px;border-radius:8px;background:#f8fafc;border:1px solid #e6eefc}
+    .result strong{font-size:18px}
+    .feedback{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+    .feedback .item{padding:8px;border-radius:8px}
+    .correct{background:rgba(46,164,79,0.08);border-left:4px solid var(--ok);color:#083b20}
+    .incorrect{background:rgba(215,58,73,0.06);border-left:4px solid var(--bad);color:#4a1f22}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px;color:var(--muted)}
+    .top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    
+    /* Floating OS Emojis */
+    .os-emoji {
+        position: fixed; /* Ensures they float */
+        font-size: 32px;
+        padding: 10px;
+        border-radius: 50%;
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        background: var(--card);
+        border: 2px solid var(--accent);
+        z-index: 1000;
+        transition: transform 0.3s;
+    }
+    .os-emoji:hover {
+        transform: scale(1.1);
+    }
+    #emoji-win { top: 10%; right: 20px; }
+    #emoji-mac { top: 25%; right: 20px; }
+    #emoji-lin { bottom: 25%; right: 20px; }
+    #emoji-and { bottom: 10%; right: 20px; }
+
+    /* Falling Emojis */
+    .falling-emoji {
+        position: fixed;
+        top: -50px; /* Start above the viewport */
+        z-index: 999;
+        font-size: 18px; /* Smaller than the floating ones (32px) */
+        opacity: 0.8;
+        pointer-events: none; /* Ignore clicks */
+        animation-name: fall;
+        animation-timing-function: linear;
+    }
+
+    @keyframes fall {
+        0% {
+            transform: translateY(0) rotate(0deg);
+            opacity: 0.8;
+        }
+        100% {
+            transform: translateY(100vh) rotate(360deg);
+            opacity: 0.0;
+        }
+    }
+
+    /* Language Toggle */
+    #btnLangToggle {
+      background: #fff;
+      color: #0b1220;
+      border: 1px solid var(--muted);
+      font-weight: normal;
+      font-size: 14px;
+    }
+    
+    .progress-bar {
+        height: 10px;
+        background: #e0e7ff;
+        border-radius: 5px;
+        margin-top: 10px;
+    }
+    .progress {
+        height: 100%;
+        width: 0%;
+        background-color: var(--accent);
+        border-radius: 5px;
+        transition: width 0.3s ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <div id="emoji-win" class="os-emoji" data-os="win" title="Windows Function">🪟</div>
+  <div id="emoji-mac" class="os-emoji" data-os="mac" title="macOS Function">🍎</div>
+  <div id="emoji-lin" class="os-emoji" data-os="lin" title="Linux Function">🐧</div>
+  <div id="emoji-and" class="os-emoji" data-os="and" title="Android Function">🤖</div>
+  
+  <div class="container">
+    <header>
+      <div style="width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px">OS</div>
+      <div>
+        <h1 id="headerTitle" data-en="Operating Systems — Interactive Quiz (60 questions)" data-si="මෙහෙයුම් පද්ධති — අන්තර්ක්‍රියාකාරී ප්‍රශ්නාවලිය (ප්‍රශ්න 60)"></h1>
+        <p id="headerSubtitle" data-en="Answer one question at a time to complete the quiz. Answers shown after submission." data-si="ප්‍රශ්නාවලිය සම්පූර්ණ කිරීමට එකවර එක් ප්‍රශ්නයකට පිළිතුරු දෙන්න. ඉදිරිපත් කිරීමෙන් පසු පිළිතුරු පෙන්වනු ඇත."></p>
+      </div>
+    </header>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+        <div class="controls">
+          <button id="btnLangToggle" data-lang="en">සිංහල / English</button>
+          <label id="labelStudentName" class="small" for="studentName" data-en="Student name" data-si="ශිෂ්‍යයාගේ නම"></label>
+          <input id="studentName" type="text" data-en-placeholder="Enter your full name" data-si-placeholder="ඔබේ සම්පූර්ණ නම ඇතුළත් කරන්න" placeholder="Enter your full name" />
+        </div>
+        <div class="top-actions">
+          <button id="btnSave" class="secondary" data-en="Save Results (.txt)" data-si="ප්‍රතිඵල සුරකින්න (.txt)" style="display:none;">Save Results (.txt)</button>
+          <button id="btnPrint" class="print" data-en="Print" data-si="මුද්‍රණය කරන්න" style="display:none;">Print</button>
+        </div>
+      </div>
+      
+      <p id="instructionText" class="small" style="margin-top:10px" data-en="Instructions: Select the correct option for the current blank. Use the Next button to save your answer and proceed. Total progress is shown below." data-si="උපදෙස්: වත්මන් හිස්තැන සඳහා නිවැරදි විකල්පය තෝරන්න. ඔබේ පිළිතුර සුරැකීමට සහ ඉදිරියට යාමට 'ඊළඟ' බොත්තම භාවිතා කරන්න. සම්පූර්ණ ප්‍රගතිය පහත දැක්වේ.">Instructions: Select the correct option for the current blank. Use the Next button to save your answer and proceed. Total progress is shown below.</p>
+      
+      <div class="progress-bar">
+          <div id="progressBar" class="progress"></div>
+      </div>
+    </div>
+
+    <div id="monitorWrapper">
+        <div id="currentQuestionCard">
+            <p id="questionCount" class="small" style="text-align: right; margin-bottom: 5px;"></p>
+            <div id="currentQuestionContainer">
+                </div>
+            <div style="display:flex; justify-content: space-between; margin-top: 20px;">
+                <button id="btnPrevious" class="secondary" data-en="Previous" data-si="පෙර ප්‍රශ්නය" disabled>Previous</button>
+                <button id="btnNext" data-en="Next Question (1/60)" data-si="ඊළඟ ප්‍රශ්නය (1/60)">Next Question (1/60)</button>
+                <button id="btnSubmit" style="display:none;" data-en="Submit & Show Answers" data-si="ඉදිරිපත් කර පිළිතුරු බලන්න">Submit & Show Answers</button>
+            </div>
+        </div>
+        <div class="monitor-stand"></div>
+    </div>
+    
+    <div id="questionsWrap" style="display:none;"></div> <div id="resultCard" class="card result" role="status" aria-live="polite">
+      <div id="summary"><strong id="summaryStrong" data-en="Score:" data-si="ලකුණු:">Score:</strong> <span id="scoreSpan">0</span> / 60</div>
+      <div class="feedback" id="feedbackArea"></div>
+      <div style="margin-top: 15px; display:flex; justify-content: center;">
+        <button id="btnReset" class="secondary" data-en="Reset Quiz" data-si="ප්‍රශ්නාවලිය නැවත ආරම්භ කරන්න">Reset Quiz</button>
+      </div>
+    </div>
+
+    <footer>
+      <div id="footerText" class="muted" data-en="Generated from ICT Grade 10 — Operating Systems (pages 137–161)" data-si="තොරතුරු තාක්ෂණය 10 ශ්‍රේණිය — මෙහෙයුම් පද්ධති (පිටු 137–161) ඇසුරිනි">Generated from ICT Grade 10 — Operating Systems (pages 137–161)</div>
+    </footer>
+  </div>
+
+  <script>
+    // Bilingual Quiz Data Structure
+    const QUIZ_DATA = {
+        questions: [
+            {q: {en: "1. An __________ is a system software that manages computer hardware and software.", si: "1. __________ යනු පරිගණක දෘඩාංග හා මෘදුකාංග කළමනාකරණය කරන පද්ධති මෘදුකාංගයකි."}, o:[{en:"Application program", si:"යෙදුම් වැඩසටහන"}, {en:"Operating System", si:"මෙහෙයුම් පද්ධතිය"}, {en:"Compiler", si:"සම්පාදකය"}, {en:"Word processor", si:"වචන සකසනය"}], a:1},
+            {q: {en: "2. The main task of an operating system is to manage __________ resources.", si: "2. මෙහෙයුම් පද්ධතියක ප්‍රධාන කාර්යය වන්නේ __________ සම්පත් කළමනාකරණය කිරීමයි."}, o:[{en:"Human", si:"මානව"}, {en:"Computer", si:"පරිගණක"}, {en:"External", si:"බාහිර"}, {en:"Paper", si:"කඩදාසි"}], a:1},
+            {q: {en: "3. The OS acts as an interface between the __________ and the hardware.", si: "3. මෙහෙයුම් පද්ධතිය __________ සහ දෘඩාංග අතර අතුරුමුහුණතක් ලෙස ක්‍රියා කරයි."}, o:[{en:"User", si:"පරිශීලකයා"}, {en:"Printer", si:"මුද්‍රණ යන්ත්‍රය"}, {en:"Software", si:"මෘදුකාංග"}, {en:"CPU", si:"සීපීයූ"}], a:0},
+            {q: {en: "4. Windows, Linux, and macOS are examples of __________.", si: "4. වින්ඩෝස්, ලිනක්ස් සහ macOS යනු __________ සඳහා උදාහරණ වේ."}, o:[{en:"Device drivers", si:"උපාංග ධාවක"}, {en:"Operating systems", si:"මෙහෙයුම් පද්ධති"}, {en:"Utilities", si:"උපයෝගිතා"}, {en:"Browsers", si:"බ්‍රවුසර"}], a:1},
+            {q: {en: "5. Android is an operating system used mainly for __________ devices.", si: "5. ඇන්ඩ්‍රොයිඩ් යනු ප්‍රධාන වශයෙන් __________ උපාංග සඳහා භාවිතා කරන මෙහෙයුම් පද්ධතියකි."}, o:[{en:"Mobile", si:"ජංගම"}, {en:"Desktop", si:"ඩෙස්ක්ටොප්"}, {en:"Servers", si:"සර්වර්"}, {en:"Supercomputers", si:"සුපිරි පරිගණක"}], a:0},
+            {q: {en: "6. A __________ OS allows only one user at a time.", si: "6. __________ මෙහෙයුම් පද්ධතියක් එකවර එක් පරිශීලකයෙකුට පමණක් ඉඩ දෙයි."}, o:[{en:"Multi-user", si:"බහු-පරිශීලක"}, {en:"Network", si:"ජාල"}, {en:"Single-user", si:"තනි-පරිශීලක"}, {en:"Real-time", si:"නියම-කාලීන"}], a:2},
+            {q: {en: "7. __________ OS supports more than one user at the same time.", si: "7. __________ මෙහෙයුම් පද්ධතිය එකවර එක් පරිශීලකයෙකුට වඩා සහය දක්වයි."}, o:[{en:"Single-user", si:"තනි-පරිශීලක"}, {en:"Multi-user", si:"බහු-පරිශීලක"}, {en:"Real-time", si:"නියම-කාලීන"}, {en:"Batch", si:"කණ්ඩායම්"}], a:1},
+            {q: {en: "8. A __________ OS executes more than one task at a time.", si: "8. __________ මෙහෙයුම් පද්ධතියක් එකවර කාර්යයන් එකකට වඩා ක්‍රියාත්මක කරයි."}, o:[{en:"Single-tasking", si:"තනි-කාර්ය"}, {en:"Multi-tasking", si:"බහු-කාර්ය"}, {en:"Stand-alone", si:"තනිව-ක්‍රියාත්මක වන"}, {en:"Real-time", si:"නියම-කාලීන"}], a:1},
+            {q: {en: "9. __________ operating systems are used in devices like ATMs.", si: "9. ATM වැනි උපාංගවල __________ මෙහෙයුම් පද්ධති භාවිතා වේ."}, o:[{en:"Real-time", si:"නියම-කාලීන"}, {en:"Multi-user", si:"බහු-පරිශීලක"}, {en:"Multi-tasking", si:"බහු-කාර්ය"}, {en:"Batch", si:"කණ්ඩායම්"}], a:0},
+            {q: {en: "10. The process of controlling hardware and software operations is called __________ management.", si: "10. දෘඩාංග සහ මෘදුකාංග මෙහෙයුම් පාලනය කිරීමේ ක්‍රියාවලිය __________ කළමනාකරණය ලෙස හැඳින්වේ."}, o:[{en:"File", si:"ගොනු"}, {en:"Process", si:"ක්‍රියාවලි"}, {en:"Device", si:"උපාංග"}, {en:"System", si:"පද්ධති"}], a:3},
+            {q: {en: "11. The OS manages the CPU through __________ management.", si: "11. මෙහෙයුම් පද්ධතිය __________ කළමනාකරණය හරහා CPU එක කළමනාකරණය කරයි."}, o:[{en:"File", si:"ගොනු"}, {en:"Process", si:"ක්‍රියාවලි"}, {en:"Security", si:"ආරක්ෂක"}, {en:"Memory", si:"මතක"}], a:1},
+            {q: {en: "12. The OS allocates and de-allocates __________ space.", si: "12. මෙහෙයුම් පද්ධතිය __________ ඉඩ වෙන් කරයි සහ නිදහස් කරයි."}, o:[{en:"Disk", si:"තැටි"}, {en:"Memory", si:"මතක"}, {en:"File", si:"ගොනු"}, {en:"CPU", si:"සීපීයූ"}], a:1},
+            {q: {en: "13. The OS manages input and output devices using __________.", si: "13. මෙහෙයුම් පද්ධතිය __________ භාවිතා කරමින් ආදාන සහ ප්‍රතිදාන උපාංග කළමනාකරණය කරයි."}, o:[{en:"Control units", si:"පාලන ඒකක"}, {en:"Device drivers", si:"උපාංග ධාවක"}, {en:"Peripherals", si:"පර්යන්ත"}, {en:"Registers", si:"රෙජිස්ටර"}], a:1},
+            {q: {en: "14. Organizing and controlling data storage is called __________ management.", si: "14. දත්ත ගබඩා කිරීම සංවිධානය කිරීම සහ පාලනය කිරීම __________ කළමනාකරණය ලෙස හැඳින්වේ."}, o:[{en:"File", si:"ගොනු"}, {en:"Device", si:"උපාංග"}, {en:"Memory", si:"මතක"}, {en:"Process", si:"ක්‍රියාවලි"}], a:0},
+            {q: {en: "15. Protecting files from unauthorized access is part of __________ management.", si: "15. අනවසර ප්‍රවේශයන්ගෙන් ගොනු ආරක්ෂා කිරීම __________ කළමනාකරණයේ කොටසකි."}, o:[{en:"Network", si:"ජාල"}, {en:"Security", si:"ආරක්ෂක"}, {en:"File", si:"ගොනු"}, {en:"Memory", si:"මතක"}], a:1},
+            {q: {en: "16. The OS supports sharing of data and printers through __________ management.", si: "16. මෙහෙයුම් පද්ධතිය __________ කළමනාකරණය හරහා දත්ත සහ මුද්‍රණ යන්ත්‍ර බෙදාගැනීමට සහය දක්වයි."}, o:[{en:"Device", si:"උපාංග"}, {en:"Network", si:"ජාල"}, {en:"Memory", si:"මතක"}, {en:"File", si:"ගොනු"}], a:1},
+            {q: {en: "17. The OS controls __________ processes running on the computer.", si: "17. මෙහෙයුම් පද්ධතිය පරිගණකයේ ධාවනය වන __________ ක්‍රියාවලි පාලනය කරයි."}, o:[{en:"Internal", si:"අභ්‍යන්තර"}, {en:"System", si:"පද්ධති"}, {en:"User", si:"පරිශීලක"}, {en:"All", si:"සියලුම"}], a:3},
+            {q: {en: "18. The OS provides a __________ for communication between user and computer.", si: "18. පරිශීලකයා සහ පරිගණකය අතර සන්නිවේදනය සඳහා මෙහෙයුම් පද්ධතියක් __________ සපයයි."}, o:[{en:"Compiler", si:"සම්පාදකය"}, {en:"User Interface", si:"පරිශීලක අතුරුමුහුණත"}, {en:"Bus", si:"බස්"}, {en:"Cache", si:"කෑෂ්"}], a:1},
+            {q: {en: "19. The two main types of user interfaces are CLI and __________.", si: "19. පරිශීලක අතුරුමුහුණත් වල ප්‍රධාන වර්ග දෙක වන්නේ CLI සහ __________ වේ."}, o:[{en:"GUI", si:"GUI (ග්‍රැෆිකල් යූසර් ඉන්ටර්ෆේස්)"}, {en:"SDK", si:"SDK"}, {en:"XML", si:"XML"}, {en:"API", si:"API"}], a:0},
+            {q: {en: "20. In a Command Line Interface, commands are typed using a __________.", si: "20. විධාන රේඛා අතුරුමුහුණතකදී, විධාන ටයිප් කරනු ලබන්නේ __________ භාවිතයෙනි."}, o:[{en:"Mouse", si:"මූසිකය"}, {en:"Keyboard", si:"යතුරු පුවරුව"}, {en:"Touchpad", si:"ස්පර්ශක පුවරුව"}, {en:"Microphone", si:"මයික්‍රොෆෝනය"}], a:1},
+            {q: {en: "21. CLI stands for __________.", si: "21. CLI යන්නෙහි තේරුම __________ වේ."}, o:[{en:"Computer Logic Interface", si:"පරිගණක තර්කන අතුරුමුහුණත"}, {en:"Command Line Interface", si:"විධාන රේඛා අතුරුමුහුණත"}, {en:"Central Line Interface", si:"මධ්‍යම රේඛා අතුරුමුහුණත"}, {en:"Command Loop Interface", si:"විධාන ලූප් අතුරුමුහුණත"}], a:1},
+            {q: {en: "22. GUI stands for __________.", si: "22. GUI යන්නෙහි තේරුම __________ වේ."}, o:[{en:"General User Interface", si:"සාමාන්‍ය පරිශීලක අතුරුමුහුණත"}, {en:"Graphical User Interface", si:"රූපමය පරිශීලක අතුරුමුහුණත"}, {en:"Group User Interface", si:"කණ්ඩායම් පරිශීලක අතුරුමුහුණත"}, {en:"Global User Interface", si:"ගෝලීය පරිශීලක අතුරුමුහුණත"}], a:1},
+            {q: {en: "23. A GUI uses visual components like icons and __________.", si: "23. GUI එකක් අයිකන සහ __________ වැනි දෘශ්‍ය සංරචක භාවිතා කරයි."}, o:[{en:"Commands", si:"විධාන"}, {en:"Text", si:"පෙළ"}, {en:"Windows", si:"වින්ඩෝස්"}, {en:"Code", si:"කේත"}], a:2},
+            {q: {en: "24. In a GUI, the mouse is used to interact with __________.", si: "24. GUI එකක, __________ සමඟ අන්තර් ක්‍රියා කිරීමට මූසිකය භාවිතා කරයි."}, o:[{en:"Text", si:"පෙළ"}, {en:"Icons", si:"අයිකන"}, {en:"BIOS", si:"BIOS"}, {en:"Registers", si:"රෙජිස්ටර"}], a:1},
+            {q: {en: "25. The desktop in a GUI is the main __________ area.", si: "25. GUI එකක ඩෙස්ක්ටොප් එක ප්‍රධාන __________ ප්‍රදේශය වේ."}, o:[{en:"Storage", si:"ගබඩා"}, {en:"Working", si:"වැඩ කරන"}, {en:"Program", si:"වැඩසටහන්"}, {en:"Memory", si:"මතක"}], a:1},
+            {q: {en: "26. An OS that is designed to work in a client-server environment is a __________ OS.", si: "26. සේවාදායක-සේවාදායක පරිසරයක වැඩ කිරීමට සැලසුම් කර ඇති මෙහෙයුම් පද්ධතියක් වන්නේ __________ මෙහෙයුම් පද්ධතියකි."}, o:[{en:"Network", si:"ජාල"}, {en:"Single-user", si:"තනි-පරිශීලක"}, {en:"Real-time", si:"නියම-කාලීන"}, {en:"Stand-alone", si:"තනිව-ක්‍රියාත්මක වන"}], a:0},
+            {q: {en: "27. Network OS is suitable for sharing resources like __________.", si: "27. ජාල මෙහෙයුම් පද්ධතිය __________ වැනි සම්පත් බෙදා ගැනීමට සුදුසු ය."}, o:[{en:"CPU", si:"සීපීයූ"}, {en:"Monitor", si:"මොනිටරය"}, {en:"Printers", si:"මුද්‍රණ යන්ත්‍ර"}, {en:"Keyboard", si:"යතුරු පුවරුව"}], a:2},
+            {q: {en: "28. An operating system that runs without a network connection is a __________ OS.", si: "28. ජාල සම්බන්ධතාවයකින් තොරව ක්‍රියාත්මක වන මෙහෙයුම් පද්ධතියක් වන්නේ __________ මෙහෙයුම් පද්ධතියකි."}, o:[{en:"Network", si:"ජාල"}, {en:"Mobile", si:"ජංගම"}, {en:"Stand-alone", si:"තනිව-ක්‍රියාත්මක වන"}, {en:"Distributed", si:"බෙදා හරින ලද"}], a:2},
+            {q: {en: "29. Windows 10/11 and macOS are examples of __________ OS.", si: "29. වින්ඩෝස් 10/11 සහ macOS යනු __________ මෙහෙයුම් පද්ධති සඳහා උදාහරණ වේ."}, o:[{en:"Network", si:"ජාල"}, {en:"Mobile", si:"ජංගම"}, {en:"Stand-alone", si:"තනිව-ක්‍රියාත්මක වන"}, {en:"Real-time", si:"නියම-කාලීන"}], a:2},
+            {q: {en: "30. iOS and Android are examples of __________ operating systems.", si: "30. iOS සහ ඇන්ඩ්‍රොයිඩ් යනු __________ මෙහෙයුම් පද්ධති සඳහා උදාහරණ වේ."}, o:[{en:"Mobile", si:"ජංගම"}, {en:"Desktop", si:"ඩෙස්ක්ටොප්"}, {en:"Network", si:"ජාල"}, {en:"Server", si:"සර්වර්"}], a:0},
+            {q: {en: "31. A small program that allows the OS to communicate with a hardware device is a __________.", si: "31. මෙහෙයුම් පද්ධතියට දෘඩාංග උපාංගයක් සමඟ සන්නිවේදනය කිරීමට ඉඩ සලසන කුඩා වැඩසටහනක් වන්නේ __________."}, o:[{en:"Device driver", si:"උපාංග ධාවකය"}, {en:"Application", si:"යෙදුම"}, {en:"Compiler", si:"සම්පාදකය"}, {en:"Browser", si:"බ්‍රවුසරය"}], a:0},
+            {q: {en: "32. Without a printer driver, the printer may not __________ properly.", si: "32. මුද්‍රණ යන්ත්‍ර ධාවකයක් නොමැතිව, මුද්‍රණ යන්ත්‍රය නිවැරදිව __________ නොවීමට ඉඩ ඇත."}, o:[{en:"Scan", si:"ස්කෑන්"}, {en:"Print", si:"මුද්‍රණය"}, {en:"Display", si:"දර්ශනය"}, {en:"Save", si:"සුරැකීම"}], a:1},
+            {q: {en: "33. Files are grouped in __________ to organize data.", si: "33. දත්ත සංවිධානය කිරීමට ගොනු __________ තුළ කාණ්ඩ කර ඇත."}, o:[{en:"Folders", si:"ෆෝල්ඩර"}, {en:"Ports", si:"වරායන්"}, {en:"Menus", si:"මෙනු"}, {en:"Links", si:"සම්බන්ධක"}], a:0},
+            {q: {en: "34. Windows uses file systems like FAT32 and __________.", si: "34. වින්ඩෝස් FAT32 සහ __________ වැනි ගොනු පද්ධති භාවිතා කරයි."}, o:[{en:"NTFS", si:"NTFS"}, {en:"XML", si:"XML"}, {en:"BIOS", si:"BIOS"}, {en:"PDF", si:"PDF"}], a:0},
+            {q: {en: "35. File management includes creating, deleting, and __________ files.", si: "35. ගොනු කළමනාකරණයට ගොනු නිර්මාණය කිරීම, මකා දැමීම සහ __________ ඇතුළත් වේ."}, o:[{en:"Copying", si:"පිටපත් කිරීම"}, {en:"Printing", si:"මුද්‍රණය කිරීම"}, {en:"Installing", si:"ස්ථාපනය කිරීම"}, {en:"Reading", si:"කියවීම"}], a:0},
+            {q: {en: "36. File extension shows the file __________.", si: "36. ගොනු දිගුව මඟින් ගොනුවේ __________ පෙන්වයි."}, o:[{en:"Size", si:"ප්‍රමාණය"}, {en:"Type", si:"වර්ගය"}, {en:"Owner", si:"හිමිකරු"}, {en:"Age", si:"වයස"}], a:1},
+            {q: {en: "37. The OS protects data through __________.", si: "37. මෙහෙයුම් පද්ධතිය දත්ත ආරක්ෂා කරන්නේ __________ හරහාය."}, o:[{en:"Backup", si:"ස්ථීර පිටපත්"}, {en:"Encryption", si:"සංකේතනය"}, {en:"Passwords", si:"මුරපද"}, {en:"All above", si:"ඉහත සියල්ල"}], a:3},
+            {q: {en: "38. Network management helps in __________ sharing.", si: "38. ජාල කළමනාකරණය __________ බෙදා ගැනීමට උපකාරී වේ."}, o:[{en:"File and printer", si:"ගොනු සහ මුද්‍රණ යන්ත්‍ර"}, {en:"Keyboard", si:"යතුරු පුවරුව"}, {en:"CPU", si:"සීපීයූ"}, {en:"Mouse", si:"මූසිකය"}], a:0},
+            {q: {en: "39. Network management allows __________ computing.", si: "39. ජාල කළමනාකරණය __________ පරිගණක භාවිතයට ඉඩ දෙයි."}, o:[{en:"Cloud", si:"ක්ලවුඩ්"}, {en:"Manual", si:"අතින්"}, {en:"Local", si:"දේශීය"}, {en:"Remote-free", si:"දුරස්ථ-රහිත"}], a:0},
+            {q: {en: "40. The OS ensures only __________ users can access files.", si: "40. මෙහෙයුම් පද්ධතිය සහතික කරන්නේ __________ පරිශීලකයින්ට පමණක් ගොනු වෙත ප්‍රවේශ විය හැකි බවයි."}, o:[{en:"Registered", si:"ලියාපදිංචි"}, {en:"Random", si:"අහඹු"}, {en:"Anonymous", si:"නිර්නාමික"}, {en:"Any", si:"ඕනෑම"}], a:0},
+            {q: {en: "41. Utility programs help maintain system __________.", si: "41. උපයෝගිතා වැඩසටහන් පද්ධති __________ පවත්වා ගැනීමට උපකාරී වේ."}, o:[{en:"Design", si:"සැලසුම"}, {en:"Performance", si:"ක්‍රියාකාරීත්වය"}, {en:"Color", si:"වර්ණය"}, {en:"Layout", si:"පිරිසැලසුම"}], a:1},
+            {q: {en: "42. The process of dividing a hard disk into sections is called __________.", si: "42. දෘඪ තැටියක් කොටස් වලට බෙදීමේ ක්‍රියාවලිය __________ ලෙස හැඳින්වේ."}, o:[{en:"Formatting", si:"ආකෘතිකරණය"}, {en:"Partitioning", si:"කොටස් කිරීම"}, {en:"Defragmentation", si:"ඛණ්ඩනය ඉවත් කිරීම"}, {en:"Copying", si:"පිටපත් කිරීම"}], a:1},
+            {q: {en: "43. Drive partitions are usually labeled as __________.", si: "43. ධාවක කොටස් සාමාන්‍යයෙන් __________ ලෙස ලේබල් කර ඇත."}, o:[{en:"A:, B:, C:", si:"A:, B:, C:"}, {en:"1, 2, 3", si:"1, 2, 3"}, {en:"Disk1, Disk2", si:"තැටි1, තැටි2"}, {en:"Main, Sub", si:"ප්‍රධාන, උප"}], a:0},
+            {q: {en: "44. Preparing a disk to store data is called __________.", si: "44. දත්ත ගබඩා කිරීම සඳහා තැටියක් සකස් කිරීම __________ ලෙස හැඳින්වේ."}, o:[{en:"Installing", si:"ස්ථාපනය කිරීම"}, {en:"Formatting", si:"ආකෘතිකරණය"}, {en:"Defragmenting", si:"ඛණ්ඩනය ඉවත් කිරීම"}, {en:"Compressing", si:"සම්පීඩනය කිරීම"}], a:1},
+            {q: {en: "45. Formatting removes __________ data from a drive.", si: "45. ආකෘතිකරණය මඟින් ධාවකයකින් __________ දත්ත ඉවත් කරයි."}, o:[{en:"Hidden", si:"සැඟවුණු"}, {en:"All", si:"සියලුම"}, {en:"Partial", si:"අර්ධ"}, {en:"Compressed", si:"සම්පීඩිත"}], a:1},
+            {q: {en: "46. Rearranging fragmented files is called __________.", si: "46. ඛණ්ඩනය වූ ගොනු නැවත සකස් කිරීම __________ ලෙස හැඳින්වේ."}, o:[{en:"Formatting", si:"ආකෘතිකරණය"}, {en:"Partitioning", si:"කොටස් කිරීම"}, {en:"Defragmentation", si:"ඛණ්ඩනය ඉවත් කිරීම"}, {en:"Installation", si:"ස්ථාපනය"}], a:2},
+            {q: {en: "47. Defragmentation improves the disk's __________.", si: "47. ඛණ්ඩනය ඉවත් කිරීම මඟින් තැටියේ __________ වැඩි දියුණු කරයි."}, o:[{en:"Size", si:"ප්‍රමාණය"}, {en:"Speed", si:"වේගය"}, {en:"Color", si:"වර්ණය"}, {en:"Security", si:"ආරක්ෂාව"}], a:1},
+            {q: {en: "48. Removing unnecessary files from the disk is done by __________.", si: "48. තැටියෙන් අනවශ්‍ය ගොනු ඉවත් කරනු ලබන්නේ __________ මගිනි."}, o:[{en:"File Explorer", si:"ගොනු ගවේෂකය"}, {en:"Disk Cleanup", si:"තැටි පිරිසිදු කිරීම"}, {en:"Control Panel", si:"පාලක පැනලය"}, {en:"Task Manager", si:"කාර්ය කළමනාකරු"}], a:1},
+            {q: {en: "49. __________ utility is used to protect the system from viruses.", si: "49. වෛරස් වලින් පද්ධතිය ආරක්ෂා කිරීමට __________ උපයෝගිතාව භාවිතා කරයි."}, o:[{en:"Antivirus", si:"ප්‍රති-වයිරස"}, {en:"Backup", si:"ස්ථීර පිටපත්"}, {en:"Defragmenter", si:"ඛණ්ඩනය ඉවත් කරන්න"}, {en:"Cleaner", si:"පිරිසිදු කරන්න"},], a:0},
+            {q: {en: "50. Creating a copy of data to recover from a system failure is called __________.", si: "50. පද්ධති අසාර්ථක වීමකින් යථා තත්ත්වයට පත් වීමට දත්ත පිටපතක් සෑදීම __________ ලෙස හැඳින්වේ."}, o:[{en:"Formatting", si:"ආකෘතිකරණය"}, {en:"Backup", si:"ස්ථීර පිටපත්"}, {en:"Compression", si:"සම්පීඩනය"}, {en:"Encryption", si:"සංකේතනය"}], a:1},
+            {q: {en: "51. Disk compression __________ the file size.", si: "51. තැටි සම්පීඩනය මඟින් ගොනු ප්‍රමාණය __________ කරයි."}, o:[{en:"Increases", si:"වැඩි කරයි"}, {en:"Decreases", si:"අඩු කරයි"}, {en:"Maintains", si:"පවත්වා ගනී"}, {en:"Doubles", si:"දෙගුණ කරයි"}], a:1},
+            {q: {en: "52. Windows Defender is an example of a built-in __________ program.", si: "52. වින්ඩෝස් ඩිෆෙන්ඩර් යනු ගොඩනඟන ලද __________ වැඩසටහනකට උදාහරණයකි."}, o:[{en:"Driver", si:"ධාවකය"}, {en:"Antivirus", si:"ප්‍රති-වයිරස"}, {en:"Compiler", si:"සම්පාදකය"}, {en:"Browser", si:"බ්‍රවුසරය"}], a:1},
+            {q: {en: "53. The OS function responsible for managing CPU time is called __________.", si: "53. CPU කාලය කළමනාකරණය කිරීම සඳහා වගකිව යුතු මෙහෙයුම් පද්ධති කාර්යය __________ ලෙස හැඳින්වේ."}, o:[{en:"File Management", si:"ගොනු කළමනාකරණය"}, {en:"Process Management", si:"ක්‍රියාවලි කළමනාකරණය"}, {en:"Device Management", si:"උපාංග කළමනාකරණය"}, {en:"Security Management", si:"ආරක්ෂක කළමනාකරණය"}], a:1},
+            {q: {en: "54. An operating system's __________ feature allows a computer to run multiple programs simultaneously.", si: "54. මෙහෙයුම් පද්ධතියක __________ අංගය මඟින් පරිගණකයකට එකවර වැඩසටහන් කිහිපයක් ධාවනය කිරීමට ඉඩ සලසයි."}, o:[{en:"Single-tasking", si:"තනි-කාර්ය"}, {en:"Multi-tasking", si:"බහු-කාර්ය"}, {en:"Batch processing", si:"කණ්ඩායම් සැකසීම"}, {en:"Single-user", si:"තනි-පරිශීලක"}], a:1},
+            {q: {en: "55. The BIOS/UEFI is a type of __________ that initializes the hardware.", si: "55. BIOS/UEFI යනු දෘඩාංග ආරම්භ කරන __________ වර්ගයකි."}, o:[{en:"Application Software", si:"යෙදුම් මෘදුකාංග"}, {en:"Firmware", si:"ස්ථිරාංග"}, {en:"Utility Program", si:"උපයෝගිතා වැඩසටහන"}, {en:"Device Driver", si:"උපාංග ධාවකය"}], a:1},
+            {q: {en: "56. A real-time OS is primarily used in systems where time-critical operations are required, such as __________.", si: "56. නියම-කාලීන මෙහෙයුම් පද්ධතියක් මූලික වශයෙන් භාවිතා කරනුයේ __________ වැනි කාලය විවේචනාත්මක මෙහෙයුම් අවශ්‍ය පද්ධතිවල ය."}, o:[{en:"Word processing", si:"වචන සැකසීම"}, {en:"ATMs and industrial control systems", si:"ATM සහ කාර්මික පාලන පද්ධති"}, {en:"Web browsing", si:"වෙබ් බ්‍රවුසින්"}, {en:"Gaming consoles", si:"ක්‍රීඩා කොන්සෝල"}], a:1},
+            {q: {en: "57. What is the process of loading the operating system into the computer's memory called?", si: "57. පරිගණකයේ මතකයට මෙහෙයුම් පද්ධතිය පැටවීමේ ක්‍රියාවලිය හඳුන්වන්නේ කුමක් ලෙසද?"}, o:[{en:"Compiling", si:"සම්පාදනය"}, {en:"Booting", si:"බූට් කිරීම"}, {en:"Partitioning", si:"කොටස් කිරීම"}, {en:"Defragmenting", si:"ඛණ්ඩනය ඉවත් කිරීම"}], a:1},
+            {q: {en: "58. In which type of user interface is the user required to remember and type in specific commands?", si: "58. පරිශීලකයාට නිශ්චිත විධාන මතක තබාගෙන ටයිප් කිරීමට අවශ්‍ය පරිශීලක අතුරුමුහුණත කුමන වර්ගයේද?"}, o:[{en:"GUI", si:"GUI (රූපමය පරිශීලක අතුරුමුහුණත)"}, {en:"WIMP", si:"WIMP"}, {en:"CLI", si:"CLI (විධාන රේඛා අතුරුමුහුණත)"}, {en:"Touch Interface", si:"ස්පර්ශක අතුරුමුහුණත"}], a:2},
+            {q: {en: "59. Which operating system is open-source and based on the Linux kernel?", si: "59. ලිනක්ස් කර්නලය මත පදනම් වූ විවෘත-මූලාශ්‍ර මෙහෙයුම් පද්ධතිය කුමක්ද?"}, o:[{en:"Windows", si:"වින්ඩෝස්"}, {en:"macOS", si:"macOS"}, {en:"Ubuntu", si:"උබුන්ටු"}, {en:"iOS", si:"iOS"}], a:2},
+            {q: {en: "60. The OS provides a platform for running __________ software.", si: "60. මෙහෙයුම් පද්ධතියක් __________ මෘදුකාංග ධාවනය සඳහා වේදිකාවක් සපයයි."}, o:[{en:"Application", si:"යෙදුම්"}, {en:"Device", si:"උපාංග"}, {en:"Peripheral", si:"පර්යන්ත"}, {en:"Security", si:"ආරක්ෂක"}], a:0}
+        ],
+        // OS Functionality for popups
+        osFunctions: {
+            win: {
+                en: "Windows: File Management\nWindows manages files using file systems like NTFS and organizes them in folders.",
+                si: "වින්ඩෝස්: ගොනු කළමනාකරණය\nවින්ඩෝස් NTFS වැනි ගොනු පද්ධති භාවිතයෙන් ගොනු කළමනාකරණය කරන අතර ඒවා ෆෝල්ඩර තුළ සංවිධානය කරයි."
+            },
+            mac: {
+                en: "macOS: Memory Management\nmacOS allocates and de-allocates memory space for running programs to ensure efficient resource utilization.",
+                si: "macOS: මතක කළමනාකරණය\nකාර්යක්ෂම සම්පත් භාවිතය සහතික කිරීම සඳහා macOS ධාවනය වන වැඩසටහන් සඳහා මතක ඉඩ වෙන් කරයි/නිදහස් කරයි."
+            },
+            lin: {
+                en: "Linux: Process Scheduling\nLinux manages the CPU by scheduling which process runs and for how long, allowing multi-tasking.",
+                si: "ලිනක්ස්: ක්‍රියාවලි කාලසටහන්ගත කිරීම\nලිනක්ස්, කුමන ක්‍රියාවලියක් කොපමණ වේලාවක් ධාවනය විය යුතුද යන්න තීරණය කරමින් CPU එක කළමනාකරණය කරයි."
+            },
+            and: {
+                en: "Android: Device Management\nAndroid controls device input/output operations (like touch, camera, etc.) using device drivers.",
+                si: "ඇන්ඩ්‍රොයිඩ්: උපාංග කළමනාකරණය\nඇන්ඩ්‍රොයිඩ්, උපාංග ධාවක භාවිතයෙන් ආදාන/ප්‍රතිදාන මෙහෙයුම් (ස්පර්ශය, කැමරාව ආදිය) පාලනය කරයි."
+            }
+        }
+    };
+
+    const FALLING_EMOJIS = [
+        '💾', '💿', '🖱️', '🖨️', '💻', '📱', '🍎', '🐧', '🪟', '🤖', '⚙️', // General
+        // Old/Historic OS Emojis (approximations for old logos)
+        '🟦', // Windows 3.1/95/98 (Blue Screen/Logo)
+        '📞', // Symbian/BlackBerry (Phone focus)
+        '📧', // Email/Messaging focus (Blackberry)
+        '🔑', // Unix/Security focus
+        '💡', // OS/2 (Warp/Idea)
+    ];
+    
+    // --- Global State Variables ---
+    let shuffledQuestions = [];
+    let currentQuestionIndex = 0;
+    let userAnswers = new Array(60).fill(''); // Stores the selected option index (0-3) for all 60 questions
+    let currentLang = 'en'; // Default language
+
+    // Utility: shuffle array (Fisher-Yates) - NOTE: SHUFFLE IS OMITTED TO KEEP QUESTIONS IN ORDER
+    function shuffleArray(arr){ 
+      for(let i = arr.length -1; i>0; i--){ 
+        const j = Math.floor(Math.random() * (i+1)); 
+        [arr[i], arr[j]] = [arr[j], arr[i]]; 
+      } return arr; 
+    }
+    
+    // --- DOM Elements ---
+    const currentQuestionContainer = document.getElementById('currentQuestionContainer');
+    const questionCountDisplay = document.getElementById('questionCount');
+    const progressBar = document.getElementById('progressBar');
+    const btnNext = document.getElementById('btnNext');
+    const btnPrevious = document.getElementById('btnPrevious');
+    const btnSubmit = document.getElementById('btnSubmit');
+    const btnReset = document.getElementById('btnReset');
+    const resultCard = document.getElementById('resultCard');
+    const feedbackArea = document.getElementById('feedbackArea');
+    const scoreSpan = document.getElementById('scoreSpan');
+    const studentNameInput = document.getElementById('studentName');
+    const btnSave = document.getElementById('btnSave');
+    const btnPrint = document.getElementById('btnPrint');
+
+
+    function updateProgressBar() {
+        const progress = (currentQuestionIndex / shuffledQuestions.length) * 100;
+        progressBar.style.width = `${progress}%`;
+    }
+
+    function renderQuestion(index, lang = 'en') {
+        if (index < 0 || index >= shuffledQuestions.length) return;
+
+        const item = shuffledQuestions[index];
+        const isLastQuestion = index === shuffledQuestions.length - 1;
+        const totalQs = shuffledQuestions.length;
+
+        // Update progress/count
+        questionCountDisplay.innerText = `${index + 1} / ${totalQs}`;
+        updateProgressBar();
+        
+        // --- Render Question and Options ---
+        currentQuestionContainer.innerHTML = `
+            <div class="q-label">${item.q[lang]}</div>
+            <select id="currentQuestionOption" class="option" data-correct="${item.a}" data-orig-index="${item.idx}">
+                <option value="" disabled selected>${(lang === 'en') ? 'Select answer...' : 'පිළිතුර තෝරන්න...'}</option>
+                ${item.o.map((opt, i) => 
+                    `<option value="${i}">${String.fromCharCode(65 + i)}) ${opt[lang]}</option>`
+                ).join('')}
+            </select>
+        `;
+        
+        // Restore previous answer
+        const selectElement = document.getElementById('currentQuestionOption');
+        selectElement.value = userAnswers[index];
+        
+        // --- Update Buttons ---
+        btnPrevious.disabled = index === 0;
+        btnNext.style.display = isLastQuestion ? 'none' : 'inline-block';
+        btnSubmit.style.display = isLastQuestion ? 'inline-block' : 'none';
+
+        if (!isLastQuestion) {
+            btnNext.innerText = `${(lang === 'en') ? 'Next Question' : 'ඊළඟ ප්‍රශ්නය'} (${index + 2}/${totalQs})`;
+        }
+        
+        // Scroll to the question card
+        document.getElementById('monitorWrapper').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    function updateText(lang) {
+        // Update elements with data-en/data-si attributes
+        document.querySelectorAll('[data-en], [data-si]').forEach(el => {
+            if (el.tagName === 'INPUT') {
+                el.placeholder = el.getAttribute(`data-${lang}-placeholder`);
+            } else if (el.tagName === 'TITLE') {
+                 document.title = el.getAttribute(`data-${lang}`);
+            } else {
+                el.innerText = el.getAttribute(`data-${lang}`);
+            }
+        });
+        
+        // Special case for score summary
+        const scorePrefix = (lang === 'en') ? 'Score:' : 'ලකුණු:';
+        document.getElementById('summary').innerHTML = `${scorePrefix} <span id="scoreSpan">${scoreSpan.innerText}</span> / 60`;
+    }
+
+    function toggleLanguage() {
+        currentLang = (currentLang === 'en') ? 'si' : 'en';
+        updateText(currentLang);
+        renderQuestion(currentQuestionIndex, currentLang); // Rerender current question in new language
+        document.getElementById('btnLangToggle').setAttribute('data-lang', currentLang);
+    }
+    
+    // --- Falling Emojis Function ---
+    function startFallingEmojis() {
+        setInterval(() => {
+            const emoji = FALLING_EMOJIS[Math.floor(Math.random() * FALLING_EMOJIS.length)];
+            const leftPosition = Math.random() * 100;
+            const duration = Math.random() * 8 + 5; // 5 to 13 seconds
+            const size = Math.random() * 8 + 14; // 14px to 22px
+
+            const emojiElement = document.createElement('span');
+            emojiElement.className = 'falling-emoji';
+            emojiElement.innerText = emoji;
+            emojiElement.style.left = `${leftPosition}vw`;
+            emojiElement.style.fontSize = `${size}px`;
+            emojiElement.style.animationDuration = `${duration}s`;
+            
+            document.body.appendChild(emojiElement);
+
+            // Remove element after animation to prevent memory leak
+            setTimeout(() => {
+                emojiElement.remove();
+            }, duration * 1000);
+        }, 400); // Create a new emoji every 400ms
+    }
+    
+    // --- Event Handlers ---
+    
+    function handleNext() {
+        const select = document.getElementById('currentQuestionOption');
+        // Save answer before moving
+        userAnswers[currentQuestionIndex] = select.value;
+
+        if (currentQuestionIndex < shuffledQuestions.length - 1) {
+            currentQuestionIndex++;
+            renderQuestion(currentQuestionIndex, currentLang);
+        }
+    }
+
+    function handlePrevious() {
+        if (currentQuestionIndex > 0) {
+            const select = document.getElementById('currentQuestionOption');
+            // Save answer before moving
+            userAnswers[currentQuestionIndex] = select.value;
+            
+            currentQuestionIndex--;
+            renderQuestion(currentQuestionIndex, currentLang);
+        }
+    }
+
+    function handleSubmit() {
+        // Final save of the last question's answer
+        const select = document.getElementById('currentQuestionOption');
+        userAnswers[currentQuestionIndex] = select.value;
+
+        let score = 0;
+        feedbackArea.innerHTML = '';
+        const isEnglish = currentLang === 'en';
+        
+        // Hide question and navigation
+        document.getElementById('monitorWrapper').style.display = 'none';
+
+        // Calculate score and generate feedback
+        shuffledQuestions.forEach((item, qIndex) => {
+            const chosenIndex = userAnswers[qIndex];
+            const correctIndex = item.a.toString(); // Ensure comparison is string to string
+
+            const originalQIndex = item.idx + 1; // 1-based index
+
+            const qText = item.q[currentLang];
+            const correctOptText = item.o[correctIndex][currentLang];
+            const chosenOptText = chosenIndex ? item.o[chosenIndex][currentLang] : (isEnglish ? "No answer selected" : "පිළිතුරක් තෝරා නැත");
+
+            const div = document.createElement('div');
+
+            if (chosenIndex === correctIndex) {
+                score++;
+                div.className = 'item correct';
+                div.innerHTML = `<strong>${isEnglish ? 'Correct' : 'නිවැරදියි'}! (${originalQIndex})</strong> - ${qText.replace('__________', `<u>${correctOptText}</u>`)} <span class="muted">${isEnglish ? '(You chose:' : '(ඔබ තෝරාගත්තේ:'} ${chosenOptText})</span>`;
+            } else {
+                div.className = 'item incorrect';
+                div.innerHTML = `<strong>${isEnglish ? 'Incorrect' : 'වැරදියි'}! (${originalQIndex})</strong> - ${qText} <br><span class="muted">${isEnglish ? 'Your Answer:' : 'ඔබේ පිළිතුර:'} ${chosenOptText}</span><br><span class="muted">${isEnglish ? 'Correct Answer:' : 'නිවැරදි පිළිතුර:'} ${correctOptText}</span>`;
+            }
+            feedbackArea.appendChild(div);
+        });
+
+        scoreSpan.innerText = score;
+        
+        // --- Corrected: Make result card and buttons visible ---
+        resultCard.style.display = 'block';
+        btnSave.style.display = 'inline-block';
+        btnPrint.style.display = 'inline-block';
+        
+        // Scroll to result
+        resultCard.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    function handleReset() {
+      if(!confirm((currentLang === 'en') ? 'Reset will clear all answers and hide results. Continue?' : 'නැවත සැකසීම සියලුම පිළිතුරු ඉවත් කර ප්‍රතිඵල සඟවනු ඇත. ඉදිරියට යන්නද?')) return;
+      
+      // Reset state (questions remain in order)
+      // The map ensures we reset to the original non-shuffled, indexed questions
+      shuffledQuestions = QUIZ_DATA.questions.map((q,i)=> ({...q, idx:i}));
+      currentQuestionIndex = 0;
+      userAnswers.fill('');
+      
+      // Reset UI
+      document.getElementById('monitorWrapper').style.display = 'block';
+      resultCard.style.display = 'none';
+      feedbackArea.innerHTML = '';
+      scoreSpan.innerText = '0';
+      // Hide Save/Print buttons
+      btnSave.style.display = 'none';
+      btnPrint.style.display = 'none';
+      
+      renderQuestion(currentQuestionIndex, currentLang); // Start over
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Initial setup - Questions in original order
+        shuffledQuestions = QUIZ_DATA.questions.map((q,i)=> ({...q, idx:i}));
+        updateText(currentLang);
+        renderQuestion(currentQuestionIndex, currentLang);
+        document.title = document.querySelector('title').getAttribute('data-en');
+        
+        // Start the falling emojis effect
+        startFallingEmojis();
+
+        // Attach listeners
+        document.getElementById('btnLangToggle').addEventListener('click', toggleLanguage);
+        btnNext.addEventListener('click', handleNext);
+        btnPrevious.addEventListener('click', handlePrevious);
+        btnSubmit.addEventListener('click', handleSubmit);
+        btnReset.addEventListener('click', handleReset);
+        
+        // Floating OS Emoji Handlers
+        document.querySelectorAll('.os-emoji').forEach(emoji => {
+            emoji.addEventListener('click', () => {
+                const osKey = emoji.getAttribute('data-os');
+                const func = QUIZ_DATA.osFunctions[osKey];
+                
+                let message = `**English Function:**\n${func.en}\n\n**Sinhala Function:**\n${func.si}`;
+                alert(message);
+            });
+        });
+    });
+
+    // Save results to .txt document (content modified for bilinguality)
+    document.getElementById('btnSave').addEventListener('click', () => { 
+        const name = studentNameInput.value.trim(); 
+        if(!name){ 
+            alert((currentLang === 'en') ? 'Please enter the student name before saving results.' : 'ප්‍රතිඵල සුරැකීමට පෙර ශිෂ්‍යයාගේ නම ඇතුළත් කරන්න.');
+            studentNameInput.focus(); 
+            return; 
+        } 
+        const isEnglish = currentLang === 'en';
+        const date = new Date(); 
+        const timestamp = date.toLocaleString(); 
+        const scoreText = scoreSpan.innerText || "0"; 
+        
+        let headerText = isEnglish ? `Operating Systems Quiz Results\nName: ${name}\nDate: ${timestamp}\nScore: ${scoreText} / 60\n\nAnswers (English):\n\n` : 
+            `මෙහෙයුම් පද්ධති ප්‍රශ්නාවලිය ප්‍රතිඵල\nනම: ${name}\nදිනය: ${timestamp}\nලකුණු: ${scoreText} / 60\n\nපිළිතුරු (සිංහල):\n\n`;
+        let text = headerText;
+
+        shuffledQuestions.forEach((item, i) => { 
+            const chosenIndex = userAnswers[i];
+            const correctIndex = item.a.toString(); 
+            const originalQIndex = item.idx; 
+            
+            const qText = item.q.en; // Use English for universal save format
+            const correctOptText = item.o[correctIndex].en;
+            const chosenOptText = chosenIndex ? item.o[chosenIndex].en : "No answer selected";
+
+            let resultLine = `Q${originalQIndex + 1}: ${qText} -> `;
+            if(chosenIndex === correctIndex){
+                resultLine += `CORRECT. Answer: ${correctOptText}\n`;
+            } else {
+                resultLine += `INCORRECT. Your choice: ${chosenOptText}. Correct Answer: ${correctOptText}\n`;
+            }
+
+            text += resultLine;
+        }); 
+
+        const blob = new Blob([text], {type: 'text/plain'}); 
+        const url = URL.createObjectURL(blob); 
+        const a = document.createElement('a'); 
+        a.href = url; 
+        a.download = `OS_Quiz_Results_${date.getFullYear()}-${date.getMonth()+1}-${date.getDate()}_${name.replace(/[^a-z0-9]/gi, '_')}.txt`; 
+        document.body.appendChild(a); 
+        a.click(); 
+        a.remove(); 
+        URL.revokeObjectURL(url); 
+    });
+
+    // Print 
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      // ensure results visible for printing; if not submitted, warn user
+      if(resultCard.style.display === 'none' || !scoreSpan.innerText){
+        if(!confirm((currentLang === 'en') ? 'You have not submitted the quiz yet. Do you want to print anyway?' : 'ඔබ තවම ප්‍රශ්නාවලිය ඉදිරිපත් කර නැත. කෙසේ වෙතත් මුද්‍රණය කිරීමට අවශ්‍යද?')) return;
+      }
+      window.print();
+    });
+
+    // Prevent accidental form submission via Enter key causing page reload
+    window.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')){
+        e.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>
